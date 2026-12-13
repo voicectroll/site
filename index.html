@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vctroll — Windows Voice &amp; Soundboard Utility</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Typography: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Midnight slate palette with subtle blue atmospheric gradients; zero glaring white */
+    body {
+      background-color: #050914;
+      color: #cbd5e1;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(ellipse 70% 42% at 72% 8%, rgba(56, 189, 248, 0.14), transparent 72%),
+        radial-gradient(ellipse 65% 40% at 22% 16%, rgba(37, 99, 235, 0.16), transparent 72%);
+      overflow-x: hidden;
+    }
+
+    .accent-text {
+      background: linear-gradient(90deg, #93c5fd 0%, #60a5fa 55%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Muted electric-blue primary CTA with dark slate label (no white button surface) */
+    .btn-primary-muted {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      color: #e2e8f0;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      box-shadow: 0 8px 24px rgba(29, 78, 216, 0.28);
+      transition: transform 0.12s ease, filter 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary-muted:hover {
+      filter: brightness(1.08);
+      border-color: rgba(147, 197, 253, 0.55);
+    }
+
+    .btn-primary-muted:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary-slate {
+      background-color: rgba(15, 23, 42, 0.78);
+      color: #cbd5e1;
+      border: 1px solid rgba(100, 116, 139, 0.32);
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary-slate:hover {
+      background-color: rgba(30, 41, 59, 0.85);
+      border-color: rgba(125, 211, 252, 0.45);
+      color: #e2e8f0;
+    }
+
+    .btn-secondary-slate:active {
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Minimal Top Navigation (Plain text 'Vctroll' only, no brand logo/icon) -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#050914]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <a href="#top" class="text-base font-bold tracking-tight text-slate-100 hover:text-sky-300 transition-colors">
+        Vctroll
+      </a>
+
+      <nav class="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm text-slate-400">
+        <a href="#inspector" class="hover:text-slate-100 transition-colors">Inspector</a>
+        <a href="#features" class="hover:text-slate-100 transition-colors">Features</a>
+        <a href="#releases" class="hover:text-slate-100 transition-colors">Releases</a>
+        <button id="btnAudioPulse" type="button" class="rounded-lg border border-sky-500/30 bg-sky-950/40 px-3 py-1.5 font-mono text-xs text-sky-300 hover:border-sky-400/50 hover:bg-sky-900/40 transition-colors">
+          Test tone
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-6 sm:pt-16 space-y-16">
+    <!-- ASYMMETRIC SPLIT HERO + INTERACTIVE PRESET & ROUTING INSPECTOR -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      <!-- Left Column: Editorial Headline & Actions -->
+      <div class="lg:col-span-6 space-y-6 pt-1">
+        <h1 class="text-4xl font-extrabold tracking-tight text-slate-100 sm:text-5xl leading-[1.08]">
+          Voice effects &amp; soundboard for <span class="accent-text">Vctroll.</span>
+        </h1>
+
+        <p class="text-sm sm:text-base leading-relaxed text-slate-400 max-w-xl">
+          Lightweight voice utility with live pitch and distortion controls, background beep or alarm tones, dynamic audio slots (<span class="font-mono text-xs text-slate-300">.mp3</span>, <span class="font-mono text-xs text-slate-300">.wav</span>, <span class="font-mono text-xs text-slate-300">.ogg</span>, <span class="font-mono text-xs text-slate-300">.flac</span>, <span class="font-mono text-xs text-slate-300">.m4a</span>), and JSON presets.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a id="heroDownloadBtn" href="https://github.com/menszysna-gg/vctroll/releases/tag/vctroll" target="_blank" rel="noopener noreferrer" class="btn-primary-muted inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold">
+            <svg class="h-4 w-4 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="heroDownloadLabel">Download version</span>
+          </a>
+
+          <a href="https://github.com/menszysna-gg/vctroll" target="_blank" rel="noopener noreferrer" class="btn-secondary-slate inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium">
+            <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Open source</span>
+          </a>
+
+          <button id="btnOpenRoutingGuide" type="button" class="btn-secondary-slate inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium">
+            <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Preset &amp; build info</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 border-t border-slate-800/80 pt-5 text-xs">
+          <div>
+            <div class="font-mono text-slate-500">AUDIO</div>
+            <div class="font-semibold text-slate-200 mt-0.5">Live FX &amp; slots</div>
+          </div>
+          <div>
+            <div class="font-mono text-slate-500">FORMATS</div>
+            <div class="font-semibold text-slate-200 mt-0.5">5 audio types</div>
+          </div>
+          <div>
+            <div class="font-mono text-slate-500">CONFIG</div>
+            <div class="font-semibold text-slate-200 mt-0.5">JSON presets</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Compact Interactive Preset & Routing Inspector Card -->
+      <div id="inspector" class="lg:col-span-6">
+        <div class="rounded-2xl border border-slate-800/90 bg-[#080e1c]/95 shadow-2xl overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-800/80 bg-[#0b1326] px-4 py-3">
+            <div class="font-mono text-xs font-medium text-slate-300">
+              Vctroll / preset.json
+            </div>
+            <span class="font-mono text-[11px] text-slate-400">
+              JSON
+            </span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Preset Selector Tabs -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-preset="screamer" class="preset-tab rounded-lg border border-sky-400/50 bg-sky-950/50 px-3 py-1.5 font-mono text-xs text-sky-300">
+                alarm_beep.json
+              </button>
+              <button type="button" data-preset="chipmunk" class="preset-tab rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 font-mono text-xs text-slate-400 hover:text-slate-200">
+                pitch_shift.json
+              </button>
+              <button type="button" data-preset="grinder" class="preset-tab rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 font-mono text-xs text-slate-400 hover:text-slate-200">
+                cable_clip.json
+              </button>
+            </div>
+
+            <!-- Interactive Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-xl border border-slate-800/80 bg-[#050914] p-3.5">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-mono text-slate-400">pitch_semitones</span>
+                  <span id="pitchReadout" class="font-mono text-sky-300">+7 st</span>
+                </div>
+                <input id="pitchSlider" type="range" min="-12" max="12" value="7" class="w-full accent-sky-400 cursor-pointer" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-mono text-slate-400">distortion_drive</span>
+                  <span id="driveReadout" class="font-mono text-sky-300">68%</span>
+                </div>
+                <input id="driveSlider" type="range" min="0" max="100" value="68" class="w-full accent-sky-400 cursor-pointer" />
+              </div>
+            </div>
+
+            <!-- Live JSON Preset Preview -->
+            <pre id="jsonCodePreview" class="overflow-x-auto rounded-xl border border-slate-800/90 bg-[#050914] p-3.5 font-mono text-xs leading-relaxed text-slate-300"></pre>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="copyPresetStatus" class="font-mono text-xs text-slate-400">
+                Slots support .mp3, .wav, .ogg, .flac, .m4a
+              </span>
+              <button id="btnCopyJson" type="button" class="btn-secondary-slate rounded-lg px-3 py-1.5 font-mono text-xs">
+                Copy JSON preset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONCISE 3-COLUMN CAPABILITY STRIP (No brand icons; clean crisp UI glyphs) -->
+    <section id="features" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <a href="https://github.com/menszysna-gg/vctroll" target="_blank" rel="noopener noreferrer" class="group rounded-2xl border border-slate-800/90 bg-[#080e1c]/90 p-5 space-y-2.5 hover:border-sky-500/40 hover:bg-[#0b1326]/90 transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-semibold text-sky-300">Open source</span>
+          <svg class="h-4 w-4 text-slate-400 group-hover:text-sky-300 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 17L17 7M17 7H7M17 7v10" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-slate-100 group-hover:text-sky-200 transition-colors">Open source</h2>
+        <p class="text-xs sm:text-sm leading-relaxed text-slate-400">
+          Browse the Vctroll source code and repository history on GitHub.
+        </p>
+      </a>
+
+      <article class="rounded-2xl border border-slate-800/90 bg-[#080e1c]/90 p-5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-semibold text-sky-300">Soundboard</span>
+          <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v18M6 8v8M18 6v12" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-slate-100">Voice &amp; sound slots</h2>
+        <p class="text-xs sm:text-sm leading-relaxed text-slate-400">
+          Pitch shifting, distortion, background beep or alarm tones, and slots for <span class="font-mono text-xs text-slate-300">.mp3</span>, <span class="font-mono text-xs text-slate-300">.wav</span>, <span class="font-mono text-xs text-slate-300">.ogg</span>, <span class="font-mono text-xs text-slate-300">.flac</span>, and <span class="font-mono text-xs text-slate-300">.m4a</span>.
+        </p>
+      </article>
+
+      <article class="rounded-2xl border border-slate-800/90 bg-[#080e1c]/90 p-5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-semibold text-sky-300">Releases</span>
+          <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-slate-100">Presets &amp; releases</h2>
+        <p class="text-xs sm:text-sm leading-relaxed text-slate-400">
+          Load and save JSON presets and download release builds from GitHub.
+        </p>
+      </article>
+    </section>
+
+    <!-- FILTERABLE & SEARCHABLE GITHUB RELEASES LIST -->
+    <section id="releases" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-100">
+            Releases
+          </h2>
+          <p id="buildCountLabel" class="text-xs sm:text-sm text-slate-400 mt-1">
+            Checking releases...
+          </p>
+          <p id="releaseSyncStatus" class="font-mono text-xs text-sky-300/90 mt-1">
+            Syncing GitHub releases...
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-release-filter="all" class="release-filter rounded-lg border border-sky-400/50 bg-sky-950/50 px-3 py-1.5 font-mono text-xs text-sky-300">
+            all
+          </button>
+          <button type="button" data-release-filter="vctroll-tag" class="release-filter rounded-lg border border-slate-800 bg-[#080e1c] px-3 py-1.5 font-mono text-xs text-slate-400 hover:text-slate-200">
+            vctroll
+          </button>
+          <button type="button" data-release-filter="exe" class="release-filter rounded-lg border border-slate-800 bg-[#080e1c] px-3 py-1.5 font-mono text-xs text-slate-400 hover:text-slate-200">
+            .exe
+          </button>
+          <button id="btnRefreshReleases" type="button" class="rounded-lg border border-slate-800 bg-[#080e1c] px-3 py-1.5 font-mono text-xs text-slate-300 hover:border-sky-500/40 hover:text-sky-300 transition-colors">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#080e1c]/95">
+        <div class="border-b border-slate-800/80 p-3.5 sm:p-4">
+          <div class="relative">
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+            </svg>
+            <input
+              id="releaseSearchInput"
+              type="text"
+              placeholder="Filter releases or files..."
+              class="w-full rounded-xl border border-slate-800 bg-[#050914] py-2.5 pl-10 pr-4 text-sm text-slate-200 placeholder-slate-500 focus:border-sky-400/50 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div id="releaseRows" class="divide-y divide-slate-800/70">
+          <!-- Populated via JavaScript -->
+        </div>
+
+        <div id="noReleaseMatch" class="hidden p-8 text-center text-sm text-slate-400">
+          No matching releases found.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Info / Build Modal (No brand emblem; clean slate dialog) -->
+  <div id="buildModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="buildModalTitle">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700/80 bg-[#080e1c] p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span id="buildModalBadge" class="inline-block rounded border border-sky-400/30 bg-sky-950/50 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+            VCTROLL
+          </span>
+          <h3 id="buildModalTitle" class="text-lg font-bold text-slate-100 mt-1.5">Release info</h3>
+        </div>
+        <button id="btnCloseBuildModal" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-300 hover:bg-slate-800">
+          ESC
+        </button>
+      </div>
+
+      <p id="buildModalDesc" class="text-sm leading-relaxed text-slate-400"></p>
+
+      <div id="buildModalBullets" class="rounded-xl border border-slate-800 bg-[#050914] p-3.5 font-mono text-xs text-slate-300 space-y-1.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <a id="buildModalReleaseLink" href="https://github.com/menszysna-gg/vctroll/releases/tag/vctroll" target="_blank" rel="noopener noreferrer" class="btn-primary-muted inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold">
+          <span>Download version</span>
+        </a>
+
+        <div class="flex items-center gap-2">
+          <button id="btnCopyBuildCmd" type="button" class="btn-secondary-slate rounded-lg px-3.5 py-2 font-mono text-xs">
+            Copy build cmd
+          </button>
+          <button id="btnDoneBuildModal" type="button" class="btn-secondary-slate rounded-lg px-3.5 py-2 text-xs font-medium">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="buildCopyFeedback" class="hidden font-mono text-xs text-sky-300"></div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-800/80 py-7 text-center font-mono text-xs text-slate-500">
+    <div class="mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4">
+      <span>Vctroll</span>
+      <span>•</span>
+      <a href="https://github.com/menszysna-gg/vctroll" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-sky-300 transition-colors">
+        Open source
+      </a>
+      <span>•</span>
+      <a href="https://github.com/menszysna-gg/vctroll/releases/tag/vctroll" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-sky-300 transition-colors">
+        Releases
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const REPO_OWNER = 'menszysna-gg';
+      const REPO_NAME = 'vctroll';
+      const REPO_URL = 'https://github.com/' + REPO_OWNER + '/' + REPO_NAME;
+      const VCTROLL_TAG_URL = REPO_URL + '/releases/tag/vctroll';
+      const API_RELEASES_URL = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + '/releases';
+      const API_VCTROLL_TAG_URL = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + '/releases/tags/vctroll';
+
+      const fallbackReleases = [
+        {
+          tagName: 'vctroll',
+          name: 'Vctroll',
+          htmlUrl: VCTROLL_TAG_URL,
+          isTargetTag: true,
+          hasExe: true,
+          primaryAssetUrl: VCTROLL_TAG_URL,
+          primaryAssetName: 'vctroll',
+          assets: [],
+          summary: 'Release tag vctroll',
+          details: [
+            '- Tag: vctroll',
+            '- Release: ' + VCTROLL_TAG_URL,
+            '- Repository: ' + REPO_URL
+          ]
+        },
+        {
+          tagName: 'releases',
+          name: 'All releases',
+          htmlUrl: REPO_URL + '/releases',
+          isTargetTag: false,
+          hasExe: false,
+          primaryAssetUrl: VCTROLL_TAG_URL,
+          primaryAssetName: 'vctroll',
+          assets: [],
+          summary: 'GitHub releases list',
+          details: [
+            '- Releases: ' + REPO_URL + '/releases',
+            '- Repository: ' + REPO_URL
+          ]
+        }
+      ];
+
+      let releases = fallbackReleases.slice();
+      let currentFilter = 'all';
+      let currentSearch = '';
+
+      const presets = {
+        screamer: {
+          preset_name: 'alarm_beep',
+          background_mode: 'beep_alarm',
+          pitch_semitones: 7,
+          distortion_drive: 68,
+          slot_formats: ['.mp3', '.wav', '.ogg', '.flac', '.m4a']
+        },
+        chipmunk: {
+          preset_name: 'pitch_shift',
+          background_mode: 'off',
+          pitch_semitones: 10,
+          distortion_drive: 22,
+          slot_formats: ['.mp3', '.wav', '.ogg', '.flac', '.m4a']
+        },
+        grinder: {
+          preset_name: 'clip_fx',
+          background_mode: 'alarm_pulse',
+          pitch_semitones: -5,
+          distortion_drive: 88,
+          slot_formats: ['.mp3', '.wav', '.ogg', '.flac', '.m4a']
+        }
+      };
+
+      let currentPresetKey = 'screamer';
+
+      const pitchSlider = document.getElementById('pitchSlider');
+      const driveSlider = document.getElementById('driveSlider');
+      const pitchReadout = document.getElementById('pitchReadout');
+      const driveReadout = document.getElementById('driveReadout');
+      const jsonCodePreview = document.getElementById('jsonCodePreview');
+      const copyPresetStatus = document.getElementById('copyPresetStatus');
+
+      function updateJsonInspector() {
+        const base = presets[currentPresetKey] || presets.screamer;
+        const pitchVal = Number(pitchSlider.value);
+        const driveVal = Number(driveSlider.value);
+
+        const formattedPitch = (pitchVal > 0 ? '+' : '') + pitchVal + ' st';
+        pitchReadout.textContent = formattedPitch;
+        driveReadout.textContent = driveVal + '%';
+
+        const payload = {
+          app: 'Vctroll',
+          preset: base.preset_name,
+          background_tone: base.background_mode,
+          pitch_semitones: pitchVal,
+          distortion_drive: driveVal,
+          soundboard_slots: base.slot_formats
+        };
+
+        jsonCodePreview.textContent = JSON.stringify(payload, null, 2);
+      }
+
+      document.querySelectorAll('.preset-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const key = tab.getAttribute('data-preset');
+          if (!key || !presets[key]) return;
+          currentPresetKey = key;
+          pitchSlider.value = String(presets[key].pitch_semitones);
+          driveSlider.value = String(presets[key].distortion_drive);
+
+          document.querySelectorAll('.preset-tab').forEach(function (t) {
+            if (t === tab) {
+              t.className = 'preset-tab rounded-lg border border-sky-400/50 bg-sky-950/50 px-3 py-1.5 font-mono text-xs text-sky-300';
+            } else {
+              t.className = 'preset-tab rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 font-mono text-xs text-slate-400 hover:text-slate-200';
+            }
+          });
+
+          updateJsonInspector();
+        });
+      });
+
+      pitchSlider.addEventListener('input', updateJsonInspector);
+      driveSlider.addEventListener('input', updateJsonInspector);
+
+      function copyTextFallback(text) {
+        let copied = false;
+        try {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(area);
+        } catch (_) {
+          copied = false;
+        }
+        return copied;
+      }
+
+      document.getElementById('btnCopyJson').addEventListener('click', function () {
+        const ok = copyTextFallback(jsonCodePreview.textContent || '');
+        copyPresetStatus.textContent = ok
+          ? 'Copied JSON preset.'
+          : 'Copy JSON preset above.';
+      });
+
+      let audioCtx = null;
+      document.getElementById('btnAudioPulse').addEventListener('click', function () {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.23);
+        } catch (_) {}
+      });
+
+      const releaseRows = document.getElementById('releaseRows');
+      const buildCountLabel = document.getElementById('buildCountLabel');
+      const releaseSyncStatus = document.getElementById('releaseSyncStatus');
+      const noReleaseMatch = document.getElementById('noReleaseMatch');
+      const releaseSearchInput = document.getElementById('releaseSearchInput');
+      const heroDownloadBtn = document.getElementById('heroDownloadBtn');
+      const heroDownloadLabel = document.getElementById('heroDownloadLabel');
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function normalizeReleaseItem(rel) {
+        const tagName = String(rel.tag_name || rel.tagName || 'vctroll');
+        const htmlUrl = String(rel.html_url || rel.htmlUrl || (tagName === 'vctroll' ? VCTROLL_TAG_URL : REPO_URL + '/releases'));
+        const rawAssets = Array.isArray(rel.assets) ? rel.assets : [];
+        const cleanAssets = rawAssets
+          .filter(function (a) {
+            return a && a.browser_download_url;
+          })
+          .map(function (a) {
+            return {
+              name: String(a.name || 'release-asset'),
+              url: String(a.browser_download_url)
+            };
+          });
+
+        const exeAsset = cleanAssets.find(function (a) {
+          return a.name.toLowerCase().endsWith('.exe');
+        });
+        const chosenAsset = exeAsset || cleanAssets[0] || null;
+        const isTargetTag = tagName === 'vctroll' || htmlUrl.indexOf('/releases/tag/vctroll') !== -1;
+
+        // Prioritize direct .exe asset URL if present; for tag 'vctroll' default to VCTROLL_TAG_URL when no direct asset exists
+        const downloadUrl = chosenAsset
+          ? chosenAsset.url
+          : (isTargetTag ? VCTROLL_TAG_URL : htmlUrl);
+
+        const assetLabel = chosenAsset
+          ? chosenAsset.name
+          : tagName;
+
+        const releaseTitle = String(rel.name || rel.title || '').trim();
+        const publishedText = rel.published_at
+          ? new Date(rel.published_at).toISOString().slice(0, 10)
+          : '';
+
+        const summary = [
+          releaseTitle || tagName,
+          publishedText,
+          cleanAssets.length > 0 ? (cleanAssets.length + (cleanAssets.length === 1 ? ' file' : ' files')) : ''
+        ]
+          .filter(Boolean)
+          .join(' · ');
+
+        const details = [
+          '- Tag: ' + tagName,
+          '- Release: ' + htmlUrl,
+          '- Download: ' + downloadUrl
+        ];
+
+        cleanAssets.slice(0, 4).forEach(function (asset) {
+          details.push('- File: ' + asset.name);
+        });
+
+        return {
+          tagName: tagName,
+          name: releaseTitle || tagName,
+          htmlUrl: htmlUrl,
+          isTargetTag: isTargetTag,
+          hasExe: Boolean(exeAsset),
+          primaryAssetUrl: downloadUrl,
+          primaryAssetName: assetLabel,
+          assets: cleanAssets,
+          summary: summary,
+          details: details
+        };
+      }
+
+      function syncHeroDownloadCta() {
+        const targetRelease =
+          releases.find(function (r) {
+            return r.isTargetTag;
+          }) || releases[0];
+
+        if (!targetRelease) {
+          heroDownloadBtn.setAttribute('href', VCTROLL_TAG_URL);
+          heroDownloadLabel.textContent = 'Download version';
+          return;
+        }
+
+        heroDownloadBtn.setAttribute('href', targetRelease.primaryAssetUrl || VCTROLL_TAG_URL);
+        if (targetRelease.hasExe) {
+          heroDownloadLabel.textContent = 'Download ' + targetRelease.primaryAssetName;
+        } else {
+          heroDownloadLabel.textContent = 'Download version';
+        }
+      }
+
+      function renderReleaseList() {
+        const q = currentSearch.trim().toLowerCase();
+        const matches = releases.filter(function (rel) {
+          const filterOk =
+            currentFilter === 'all' ||
+            (currentFilter === 'vctroll-tag' && rel.isTargetTag) ||
+            (currentFilter === 'exe' && rel.hasExe);
+
+          const searchOk =
+            !q ||
+            rel.tagName.toLowerCase().indexOf(q) !== -1 ||
+            rel.name.toLowerCase().indexOf(q) !== -1 ||
+            rel.summary.toLowerCase().indexOf(q) !== -1 ||
+            rel.primaryAssetName.toLowerCase().indexOf(q) !== -1;
+
+          return filterOk && searchOk;
+        });
+
+        buildCountLabel.textContent = matches.length + ' of ' + releases.length + ' releases';
+
+        if (matches.length === 0) {
+          releaseRows.innerHTML = '';
+          noReleaseMatch.classList.remove('hidden');
+          return;
+        }
+
+        noReleaseMatch.classList.add('hidden');
+
+        releaseRows.innerHTML = matches
+          .map(function (rel) {
+            const exeBadge = rel.hasExe
+              ? '<span class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-300">.exe</span>'
+              : '';
+
+            return (
+              '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 px-4 py-4 sm:px-5 hover:bg-slate-900/45 transition-colors">' +
+              '<div class="min-w-0">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+              '<a href="' +
+              escapeHtml(rel.htmlUrl) +
+              '" target="_blank" rel="noopener noreferrer" class="font-mono text-sm font-bold text-slate-100 hover:text-sky-300 transition-colors">' +
+              escapeHtml(rel.tagName) +
+              '</a>' +
+              exeBadge +
+              '</div>' +
+              '<p class="text-xs text-slate-400 mt-0.5">' +
+              escapeHtml(rel.summary) +
+              '</p>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">' +
+              '<button type="button" data-inspect-tag="' +
+              escapeHtml(rel.tagName) +
+              '" class="btn-secondary-slate rounded-lg px-3 py-1.5 font-mono text-xs">' +
+              'Info' +
+              '</button>' +
+              '<a href="' +
+              escapeHtml(rel.primaryAssetUrl) +
+              '" target="_blank" rel="noopener noreferrer" class="btn-primary-muted inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold">' +
+              '<svg class="h-3.5 w-3.5 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+              '<span>Download</span>' +
+              '</a>' +
+              '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        releaseRows.querySelectorAll('[data-inspect-tag]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const tag = btn.getAttribute('data-inspect-tag');
+            const found = releases.find(function (r) {
+              return r.tagName === tag;
+            });
+            if (found) {
+              openBuildModal(
+                'RELEASE',
+                found.name,
+                found.summary,
+                found.details,
+                found.primaryAssetUrl || found.htmlUrl
+              );
+            }
+          });
+        });
+      }
+
+      async function fetchGitHubReleases() {
+        releaseSyncStatus.textContent = 'Checking GitHub releases...';
+        try {
+          const [listRes, tagRes] = await Promise.all([
+            fetch(API_RELEASES_URL + '?per_page=20', {
+              headers: { Accept: 'application/vnd.github+json' }
+            }),
+            fetch(API_VCTROLL_TAG_URL, {
+              headers: { Accept: 'application/vnd.github+json' }
+            })
+          ]);
+
+          const collected = [];
+          const seenTags = new Set();
+
+          if (tagRes.ok) {
+            const tagData = await tagRes.json();
+            if (tagData && tagData.tag_name) {
+              const normTag = normalizeReleaseItem(tagData);
+              collected.push(normTag);
+              seenTags.add(normTag.tagName);
+            }
+          }
+
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            if (Array.isArray(listData)) {
+              listData.forEach(function (item) {
+                const norm = normalizeReleaseItem(item);
+                if (!seenTags.has(norm.tagName)) {
+                  collected.push(norm);
+                  seenTags.add(norm.tagName);
+                }
+              });
+            }
+          }
+
+          if (collected.length > 0) {
+            // Ensure tag 'vctroll' is always present and prioritized if not already returned
+            if (!seenTags.has('vctroll')) {
+              collected.unshift(fallbackReleases[0]);
+            }
+            releases = collected;
+            releaseSyncStatus.textContent = 'Synced (' + releases.length + ')';
+          } else {
+            releases = fallbackReleases.slice();
+            releaseSyncStatus.textContent = 'Using release tag vctroll';
+          }
+        } catch (_) {
+          releases = fallbackReleases.slice();
+          releaseSyncStatus.textContent = 'Using release tag vctroll';
+        }
+
+        syncHeroDownloadCta();
+        renderReleaseList();
+      }
+
+      document.querySelectorAll('.release-filter').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          currentFilter = chip.getAttribute('data-release-filter') || 'all';
+          document.querySelectorAll('.release-filter').forEach(function (c) {
+            if (c === chip) {
+              c.className = 'release-filter rounded-lg border border-sky-400/50 bg-sky-950/50 px-3 py-1.5 font-mono text-xs text-sky-300';
+            } else {
+              c.className = 'release-filter rounded-lg border border-slate-800 bg-[#080e1c] px-3 py-1.5 font-mono text-xs text-slate-400 hover:text-slate-200';
+            }
+          });
+          renderReleaseList();
+        });
+      });
+
+      releaseSearchInput.addEventListener('input', function () {
+        currentSearch = releaseSearchInput.value || '';
+        renderReleaseList();
+      });
+
+      document.getElementById('btnRefreshReleases').addEventListener('click', function () {
+        fetchGitHubReleases();
+      });
+
+      // Modal logic
+      const buildModal = document.getElementById('buildModal');
+      const buildModalBadge = document.getElementById('buildModalBadge');
+      const buildModalTitle = document.getElementById('buildModalTitle');
+      const buildModalDesc = document.getElementById('buildModalDesc');
+      const buildModalBullets = document.getElementById('buildModalBullets');
+      const buildModalReleaseLink = document.getElementById('buildModalReleaseLink');
+      const buildCopyFeedback = document.getElementById('buildCopyFeedback');
+
+      function openBuildModal(badge, title, desc, bullets, targetUrl) {
+        buildModalBadge.textContent = badge;
+        buildModalTitle.textContent = title;
+        buildModalDesc.textContent = desc;
+        buildModalBullets.innerHTML = bullets
+          .map(function (line) {
+            return '<div>' + escapeHtml(line) + '</div>';
+          })
+          .join('');
+        buildModalReleaseLink.setAttribute('href', targetUrl || VCTROLL_TAG_URL);
+        buildCopyFeedback.classList.add('hidden');
+        buildModal.classList.remove('hidden');
+        buildModal.classList.add('flex');
+      }
+
+      function closeBuildModal() {
+        buildModal.classList.add('hidden');
+        buildModal.classList.remove('flex');
+      }
+
+      document.getElementById('btnOpenRoutingGuide').addEventListener('click', function () {
+        openBuildModal(
+          'VCTROLL',
+          'Presets & build',
+          'Configure voice effects, background tones, soundboard slots, and JSON presets for Vctroll.',
+          [
+            '- Formats: .mp3, .wav, .ogg, .flac, .m4a',
+            '- Presets: JSON save & load',
+            '- Open source: ' + REPO_URL,
+            '- Release: ' + VCTROLL_TAG_URL
+          ],
+          VCTROLL_TAG_URL
+        );
+      });
+
+      document.getElementById('btnCloseBuildModal').addEventListener('click', closeBuildModal);
+      document.getElementById('btnDoneBuildModal').addEventListener('click', closeBuildModal);
+      buildModal.addEventListener('click', function (ev) {
+        if (ev.target === buildModal) closeBuildModal();
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !buildModal.classList.contains('hidden')) {
+          closeBuildModal();
+        }
+      });
+
+      document.getElementById('btnCopyBuildCmd').addEventListener('click', function () {
+        const cmd = 'pyinstaller --noconsole --onefile vctroll.py';
+        const ok = copyTextFallback(cmd);
+        buildCopyFeedback.classList.remove('hidden');
+        buildCopyFeedback.textContent = ok ? 'Copied: ' + cmd : 'Command: ' + cmd;
+      });
+
+      updateJsonInspector();
+      syncHeroDownloadCta();
+      renderReleaseList();
+      fetchGitHubReleases();
+    })();
+  </script>
+</body>
+</html>
